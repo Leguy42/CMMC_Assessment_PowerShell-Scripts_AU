@@ -1,0 +1,26 @@
+# Check permissions on Event Log files
+$logPath = "$env:SystemRoot\System32\winevt\Logs"
+Get-ChildItem $logPath -Filter *.evtx | ForEach-Object {
+    $acl = Get-Acl $_.FullName
+    [PSCustomObject]@{
+        LogFile = $_.Name
+        Owner = $acl.Owner
+        Access = ($acl.Access | Where-Object {$_.FileSystemRights -match "Write|Modify|FullControl"} | 
+                  Select-Object -ExpandProperty IdentityReference) -join '; '
+    }
+} | Format-Table -AutoSize
+
+# Check audit policy tools access
+$auditTools = @(
+    "$env:SystemRoot\System32\eventvwr.exe",
+    "$env:SystemRoot\System32\auditpol.exe"
+)
+
+foreach($tool in $auditTools){
+    if(Test-Path $tool){
+        $acl = Get-Acl $tool
+        Write-Host "`n$tool"
+        $acl.Access | Where-Object {$_.FileSystemRights -match "Write|Modify|FullControl"} |
+            Format-Table IdentityReference, FileSystemRights, AccessControlType
+    }
+}
