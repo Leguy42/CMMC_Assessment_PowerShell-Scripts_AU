@@ -1,0 +1,14 @@
+# Sample recent security events to verify audit content quality
+$events = Get-WinEvent -FilterHashtable @{
+    LogName='Security'
+    ID=4624,4625,4634,4648,4720,4726,4728,4732,4756
+} -MaxEvents 100
+
+$events | Select-Object TimeCreated, Id, 
+    @{Name='User';Expression={$_.Properties[5].Value}},
+    @{Name='Source';Expression={$_.Properties[11].Value}},
+    Message | Format-Table -AutoSize
+
+# Export sample
+# Rename the path to the folder where you want your evidence stored
+$events | Export-Csv -Path "C:\Temp\SampleSecurityEvents.csv" -NoTypeInformation
