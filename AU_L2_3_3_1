@@ -1,0 +1,15 @@
+#AU.L2-3.3.1 - Create and retain audit logs
+# Check Windows Event Log configuration and retention
+Get-WinEvent -ListLog * | Where-Object {$_.IsEnabled -eq $true} | 
+    Select-Object LogName, MaximumSizeInBytes, RecordCount, LogMode, 
+    @{Name='RetentionDays';Expression={
+        if($_.LogMode -eq 'Circular'){0}
+        else{[math]::Round(($_.MaximumSizeInBytes / 1MB) / 0.5)}
+    }} | 
+    Format-Table -AutoSize
+
+# Export to CSV
+# Rename the path to a folder for all of your evidence
+Get-WinEvent -ListLog * | Where-Object {$_.IsEnabled -eq $true} | 
+    Select-Object LogName, MaximumSizeInBytes, RecordCount, LogMode | 
+    Export-Csv -Path "C:\Temp\AuditLogConfig.csv" -NoTypeInformation
